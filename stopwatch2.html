@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스탑워치</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=DM+Mono:wght@300;400&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden;
+      background: #03223d;
+    }
+
+    /* 바다 배경 */
+    .ocean-bg {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg,
+        #87ceeb 0%, #4fa8d5 20%, #1a7cbf 42%,
+        #0a4e8a 65%, #032e5e 83%, #011a38 100%);
+      z-index: 0;
+    }
+
+    /* 햇살 */
+    .sunray {
+      position: fixed; top: -10%; left: 50%;
+      width: 3px;
+      background: linear-gradient(180deg, rgba(255,255,180,0.4) 0%, transparent 70%);
+      transform-origin: top center;
+      animation: ray-pulse ease-in-out infinite alternate;
+      z-index: 1; pointer-events: none;
+    }
+    @keyframes ray-pulse {
+      from { opacity: 0.25; } to { opacity: 0.65; }
+    }
+
+    /* 반짝임 */
+    .sparkle {
+      position: fixed; border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      animation: sparkle-anim ease-in-out infinite;
+      z-index: 1; pointer-events: none;
+    }
+    @keyframes sparkle-anim {
+      0%,100% { opacity:0; transform:scale(0.4); }
+      50%     { opacity:1; transform:scale(1.5); }
+    }
+
+    /* 거품 */
+    .bubble {
+      position: fixed; border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.3);
+      animation: rise linear infinite;
+      z-index: 2; pointer-events: none;
+    }
+    @keyframes rise {
+      0%   { transform: translateY(0) translateX(0);    opacity: 0.7; }
+      100% { transform: translateY(-100vh) translateX(6px); opacity: 0;   }
+    }
+
+    /* 고래 */
+    .whale-wrap {
+      position: fixed; z-index: 3; pointer-events: none;
+      animation: whale-swim ease-in-out infinite;
+    }
+    .whale-main { bottom: 16%; width: 300px; animation-name: whale-swim; animation-duration: 20s; }
+    .whale-small { bottom: 32%; width: 160px; animation-name: whale-swim-r; animation-duration: 28s; animation-delay: -10s; transform: scaleX(-1); }
+
+    @keyframes whale-swim {
+      0%     { left: -320px; transform: translateY(0); }
+      45%    { transform: translateY(-28px); }
+      49.99% { left: 110vw; transform: translateY(-14px); }
+      50%    { left: -320px; transform: translateY(0); }
+      100%   { left: -320px; transform: translateY(0); }
+    }
+    @keyframes whale-swim-r {
+      0%     { right: -180px; transform: scaleX(-1) translateY(0); }
+      45%    { transform: scaleX(-1) translateY(-22px); }
+      49.99% { right: 110vw; transform: scaleX(-1) translateY(-10px); }
+      50%    { right: -180px; transform: scaleX(-1) translateY(0); }
+      100%   { right: -180px; transform: scaleX(-1) translateY(0); }
+    }
+
+    /* 파도 */
+    .waves { position: fixed; bottom: 0; left: 0; width: 100%; z-index: 4; pointer-events: none; }
+    .wave  { position: absolute; bottom: 0; left: 0; width: 200%; border-radius: 50% 50% 0 0; animation: wave-anim linear infinite; }
+    .wave1 { background: rgba(255,255,255,0.18); height: 80px;  animation-duration: 7s; }
+    .wave2 { background: rgba(255,255,255,0.12); height: 60px;  animation-duration: 10s; animation-delay: -4s; }
+    .wave3 { background: rgba(255,255,255,0.07); height: 44px;  animation-duration: 14s; animation-delay: -7s; }
+    @keyframes wave-anim {
+      0% { transform: translateX(0); } 100% { transform: translateX(-50%); }
+    }
+
+    /* 카드 */
+    .card {
+      position: relative;
+      z-index: 10;
+      width: 420px;
+      border-radius: 36px;
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border: 1.5px solid rgba(255,255,255,0.9);
+      box-shadow: 0 8px 40px rgba(100,80,200,0.12), 0 2px 8px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+
+    /* 상단 컬러 바 */
+    .color-bar {
+      height: 6px;
+      background: linear-gradient(90deg, #a78bfa, #f472b6, #fb923c, #fbbf24, #34d399, #38bdf8, #a78bfa);
+      background-size: 200% 100%;
+      animation: bar-slide 4s linear infinite;
+    }
+    @keyframes bar-slide {
+      0%   { background-position: 0% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .top {
+      padding: 44px 44px 36px;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 32px;
+    }
+
+    /* 원형 링 타이머 */
+    .ring-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 36px;
+    }
+
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #f0f0f8;
+      stroke-width: 8;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke: url(#ringGrad);
+      stroke-dasharray: 628;
+      stroke-dashoffset: 628;
+      transition: stroke-dashoffset 0.1s linear;
+    }
+
+    .ring-inner {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 24px rgba(167,139,250,0.12);
+    }
+
+    .main-time {
+      font-family: 'DM Mono', monospace;
+      font-size: 3.2rem;
+      font-weight: 400;
+      color: #1e1b4b;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .centisec {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.3rem;
+      font-weight: 300;
+      color: #a78bfa;
+      margin-top: 4px;
+    }
+
+    /* 버튼 */
+    .buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    #startStopBtn {
+      padding: 16px 44px;
+      border-radius: 50px;
+      font-size: 1.05rem;
+      color: white;
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+      box-shadow: 0 6px 20px rgba(124,58,237,0.35);
+      letter-spacing: 0.5px;
+    }
+    #startStopBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(124,58,237,0.45);
+    }
+    #startStopBtn.running {
+      background: linear-gradient(135deg, #f472b6, #db2777);
+      box-shadow: 0 6px 20px rgba(219,39,119,0.35);
+    }
+    #startStopBtn.running:hover {
+      box-shadow: 0 10px 28px rgba(219,39,119,0.45);
+    }
+
+    .icon-btn {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    #resetBtn {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: white;
+      box-shadow: 0 4px 14px rgba(245,158,11,0.35);
+    }
+    #resetBtn:hover {
+      transform: translateY(-2px) rotate(-20deg);
+      box-shadow: 0 8px 20px rgba(245,158,11,0.45);
+    }
+
+    #lapBtn {
+      background: linear-gradient(135deg, #34d399, #059669);
+      color: white;
+      box-shadow: 0 4px 14px rgba(5,150,105,0.35);
+    }
+    #lapBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(5,150,105,0.45);
+    }
+    #lapBtn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    /* 랩 목록 */
+    .bottom {
+      padding: 0 24px 28px;
+    }
+
+    .laps {
+      max-height: 210px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .laps::-webkit-scrollbar { display: none; }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      border-radius: 14px;
+      margin-top: 6px;
+      background: rgba(240,244,255,0.6);
+      transition: background 0.15s;
+    }
+    .lap-item:hover { background: rgba(230,230,255,0.8); }
+
+    .lap-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #a78bfa;
+      width: 48px;
+    }
+    .lap-split {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: #1e1b4b;
+    }
+    .lap-total {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: #b0b0c8;
+    }
+
+    .lap-item.fastest .lap-num { color: #059669; }
+    .lap-item.fastest .lap-split { color: #059669; font-weight: 700; }
+    .lap-item.slowest .lap-num  { color: #db2777; }
+    .lap-item.slowest .lap-split { color: #db2777; }
+
+    .empty-laps {
+      text-align: center;
+      padding: 20px 0 6px;
+      font-size: 0.85rem;
+      color: #c4c4d8;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ocean-bg"></div>
+  <div id="sunrays"></div>
+  <div id="sparkles"></div>
+  <div id="bubbles"></div>
+
+  <!-- 고래 (큰) -->
+  <div class="whale-wrap whale-main">
+    <svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="155" cy="95" rx="130" ry="52" fill="#1a5f8a" opacity="0.92"/>
+      <ellipse cx="145" cy="108" rx="90" ry="28" fill="#cde8f5" opacity="0.55"/>
+      <ellipse cx="48" cy="90" rx="46" ry="38" fill="#1a5f8a" opacity="0.92"/>
+      <path d="M14 92 Q4 96 8 104 Q18 108 32 102" fill="#1d6a99"/>
+      <path d="M10 100 Q20 110 34 104" stroke="#48cae4" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="38" cy="78" r="7" fill="white"/>
+      <circle cx="39" cy="79" r="4" fill="#0a2a4a"/>
+      <circle cx="40" cy="77" r="1.5" fill="white"/>
+      <path d="M160 45 Q185 10 200 43" fill="#155078" stroke="#1a5f8a" stroke-width="1"/>
+      <path d="M100 118 Q80 148 55 140 Q75 125 95 120" fill="#155078" opacity="0.85"/>
+      <path d="M270 88 Q300 55 310 70 Q295 90 285 88 Q300 110 305 128 Q290 118 270 95 Z" fill="#155078"/>
+      <path d="M60 112 Q130 135 210 115" stroke="#cde8f5" stroke-width="1.5" fill="none" opacity="0.4"/>
+    </svg>
+  </div>
+
+  <!-- 고래 (작은) -->
+  <div class="whale-wrap whale-small">
+    <svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="155" cy="95" rx="130" ry="52" fill="#1a7aaa" opacity="0.8"/>
+      <ellipse cx="145" cy="108" rx="90" ry="28" fill="#cde8f5" opacity="0.45"/>
+      <ellipse cx="48" cy="90" rx="46" ry="38" fill="#1a7aaa" opacity="0.8"/>
+      <path d="M14 92 Q4 96 8 104 Q18 108 32 102" fill="#1d87bb"/>
+      <path d="M10 100 Q20 110 34 104" stroke="#90e0ef" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="38" cy="78" r="6" fill="white"/>
+      <circle cx="39" cy="79" r="3.5" fill="#0a2a4a"/>
+      <circle cx="40" cy="77" r="1.2" fill="white"/>
+      <path d="M160 45 Q185 10 200 43" fill="#155e88" stroke="#1a7aaa" stroke-width="1"/>
+      <path d="M100 118 Q80 148 55 140 Q75 125 95 120" fill="#155e88" opacity="0.8"/>
+      <path d="M270 88 Q300 55 310 70 Q295 90 285 88 Q300 110 305 128 Q290 118 270 95 Z" fill="#155e88"/>
+    </svg>
+  </div>
+
+  <!-- 파도 -->
+  <div class="waves">
+    <div class="wave wave1"></div>
+    <div class="wave wave2"></div>
+    <div class="wave wave3"></div>
+  </div>
+
+  <div class="card">
+    <div class="color-bar"></div>
+    <div class="top">
+      <div class="label">✦ Stopwatch ✦</div>
+
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#a78bfa"/>
+              <stop offset="33%"  stop-color="#f472b6"/>
+              <stop offset="66%"  stop-color="#fb923c"/>
+              <stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="110" cy="110" r="100"/>
+          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="100"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="main-time" id="display">00:00</div>
+          <div class="centisec" id="cs">.00</div>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="icon-btn" id="resetBtn" onclick="reset()" title="초기화">↺</button>
+        <button id="startStopBtn" onclick="toggleStartStop()">시작</button>
+        <button class="icon-btn" id="lapBtn" onclick="recordLap()" disabled title="랩">●</button>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="laps" id="laps">
+        <div class="empty-laps">랩 기록이 없습니다</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 햇살
+    const sunraysEl = document.getElementById('sunrays');
+    for (let i = 0; i < 14; i++) {
+      const r = document.createElement('div');
+      r.className = 'sunray';
+      r.style.cssText = `height:${50+Math.random()*30}vh;transform:rotate(${-65+i*10}deg);
+        animation-duration:${2+Math.random()*3}s;animation-delay:${-Math.random()*3}s`;
+      sunraysEl.appendChild(r);
+    }
+    // 반짝임
+    const sparklesEl = document.getElementById('sparkles');
+    for (let i = 0; i < 35; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.cssText = `left:${Math.random()*100}vw;top:${5+Math.random()*55}vh;
+        width:${1.5+Math.random()*3}px;height:${1.5+Math.random()*3}px;
+        animation-duration:${1.5+Math.random()*3}s;animation-delay:${-Math.random()*4}s`;
+      sparklesEl.appendChild(s);
+    }
+    // 거품
+    const bubblesEl = document.getElementById('bubbles');
+    for (let i = 0; i < 22; i++) {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      const sz = 3 + Math.random() * 12;
+      b.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}vw;bottom:-20px;
+        animation-duration:${7+Math.random()*14}s;animation-delay:${-Math.random()*14}s`;
+      bubblesEl.appendChild(b);
+    }
+
+    let startTime = 0, elapsed = 0, timerInterval = null, running = false, laps = [];
+
+    const RING_CIRC = 2 * Math.PI * 100; // ≈628
+    const ringEl = document.getElementById('ringProgress');
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function formatTime(ms) {
+      const s = Math.floor(ms / 1000);
+      return { main: `${pad(Math.floor(s/60))}:${pad(s%60)}`, cs: `.${pad(Math.floor((ms%1000)/10))}` };
+    }
+
+    function updateDisplay() {
+      const now = elapsed + (running ? Date.now() - startTime : 0);
+      const { main, cs } = formatTime(now);
+      document.getElementById('display').textContent = main;
+      document.getElementById('cs').textContent = cs;
+
+      // 링 진행 (60초 한 바퀴)
+      const progress = (now % 60000) / 60000;
+      ringEl.style.strokeDashoffset = RING_CIRC * (1 - progress);
+    }
+
+    function toggleStartStop() {
+      const btn = document.getElementById('startStopBtn');
+      const lapBtn = document.getElementById('lapBtn');
+      if (!running) {
+        startTime = Date.now();
+        timerInterval = setInterval(updateDisplay, 30);
+        running = true;
+        btn.textContent = '정지'; btn.classList.add('running');
+        lapBtn.disabled = false;
+      } else {
+        elapsed += Date.now() - startTime;
+        clearInterval(timerInterval);
+        running = false;
+        btn.textContent = '계속'; btn.classList.remove('running');
+        lapBtn.disabled = true;
+        updateDisplay();
+      }
+    }
+
+    function recordLap() {
+      const now = elapsed + (running ? Date.now() - startTime : 0);
+      const prev = laps.length > 0 ? laps[laps.length-1].total : 0;
+      laps.push({ total: now, split: now - prev });
+      renderLaps();
+    }
+
+    function renderLaps() {
+      const container = document.getElementById('laps');
+      if (!laps.length) { container.innerHTML = '<div class="empty-laps">랩 기록이 없습니다</div>'; return; }
+      const splits = laps.map(l => l.split);
+      const minS = Math.min(...splits), maxS = Math.max(...splits);
+      container.innerHTML = laps.slice().reverse().map((lap, i) => {
+        const idx = laps.length - i;
+        const { main: tm, cs: tcs } = formatTime(lap.total);
+        const { main: sm, cs: scs } = formatTime(lap.split);
+        const cls = laps.length > 2 ? (lap.split === minS ? 'fastest' : lap.split === maxS ? 'slowest' : '') : '';
+        return `<div class="lap-item ${cls}">
+          <span class="lap-num">랩 ${idx}</span>
+          <span class="lap-split">${sm}${scs}</span>
+          <span class="lap-total">${tm}${tcs}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function reset() {
+      clearInterval(timerInterval);
+      running = false; elapsed = 0; laps = [];
+      const btn = document.getElementById('startStopBtn');
+      btn.textContent = '시작'; btn.classList.remove('running');
+      document.getElementById('lapBtn').disabled = true;
+      document.getElementById('display').textContent = '00:00';
+      document.getElementById('cs').textContent = '.00';
+      ringEl.style.strokeDashoffset = RING_CIRC;
+      renderLaps();
+    }
+  </script>
+</body>
+</html>
